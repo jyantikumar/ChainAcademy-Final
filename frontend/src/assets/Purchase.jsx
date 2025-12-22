@@ -327,7 +327,6 @@ export default function Purchase({ account }) {
                    
                   </div>
 
-                  {/* Buy Button - NOW SHOWS FOR ALL BOOKS INCLUDING OWNER'S */}
                   {canBuy && (
                     <button
                       onClick={() => handleBuyBook(book.tokenId, book.priceWei, book.owner)}

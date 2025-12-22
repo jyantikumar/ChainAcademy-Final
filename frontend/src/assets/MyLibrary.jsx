@@ -6,7 +6,6 @@ import contractData from '../utils/BookNFT.json';
 export default function MyLibrary({ account }) {
   const [myNFTs, setMyNFTs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedPDF, setSelectedPDF] = useState(null); // New state for PDF viewing
 
   const CONTRACT_ADDRESS = "0x59DF9a73735664f110D4eC3b8c7B47B94FBF1227";
   const contractABI = contractData.abi;
@@ -123,35 +122,26 @@ export default function MyLibrary({ account }) {
     return null;
   };
 
-  // Function to open PDF
-  const openPDF = (nft) => {
-    // Check if metadata has a PDF file
+  // Function to redirect to IPFS link
+  const openIPFS = (nft) => {
     if (nft.metadata?.pdf || nft.metadata?.file) {
-      // Extract PDF URL from metadata
       const pdfUrl = nft.metadata.pdf || nft.metadata.file;
       const ipfsUrl = pdfUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
-      setSelectedPDF({
-        url: ipfsUrl,
-        title: nft.metadata?.name || `Book #${nft.tokenId}`
-      });
-    } else if (nft.metadata?.image) {
-      // If no PDF but has image, show a message
-      toast.error("This book doesn't have a PDF file available.");
+      // Open in new tab
+      window.open(ipfsUrl, '_blank', 'noopener,noreferrer');
+    } else if (nft.tokenURI) {
+      const ipfsHash = nft.tokenURI.replace('ipfs://', '');
+      const ipfsUrl = `https://ipfs.io/ipfs/${ipfsHash}`;
+      window.open(ipfsUrl, '_blank', 'noopener,noreferrer');
     } else {
-      toast.error("No content available for this book.");
+      toast.error("No IPFS content available for this book.");
     }
-  };
-
-  // Function to close PDF viewer
-  const closePDF = () => {
-    setSelectedPDF(null);
   };
 
   useEffect(() => {
     if (account) {
       fetchMyNFTs();
       
-      // Set up polling for updates (optional)
       const interval = setInterval(fetchMyNFTs, 30000);
       return () => clearInterval(interval);
     } else {
@@ -160,7 +150,6 @@ export default function MyLibrary({ account }) {
     }
   }, [account]);
 
-  // Set up event listeners for real-time updates
   useEffect(() => {
     if (!window.ethereum || !account) return;
 
@@ -169,7 +158,6 @@ export default function MyLibrary({ account }) {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const contract = new ethers.Contract(CONTRACT_ADDRESS, contractABI, provider);
 
-        // Listen for ownership changes
         contract.on('BookMinted', (tokenId, author) => {
           console.log('BookMinted event:', tokenId, author);
           const isMyBook = author.toLowerCase() === account.toLowerCase();
@@ -418,18 +406,13 @@ export default function MyLibrary({ account }) {
                 {/* Action Buttons */}
                 <div className="space-y-2">
                   <div className="flex gap-2">
-                    {/* Read/View Button */}
+                    {/* View IPFS Button */}
                     <button
-                      onClick={() => openPDF(nft)}
+                      onClick={() => openIPFS(nft)}
                       className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg transition-colors w-full font-medium flex items-center justify-center gap-2"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                      </svg>
-                      Read
-                    </button>
-                  
-                    
+                     
+Read Book                    </button>
                   </div>
                 </div>
               </div>
@@ -438,39 +421,6 @@ export default function MyLibrary({ account }) {
         </div>
       )}
 
-      {/* PDF Viewer Modal */}
-      {selectedPDF && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 rounded-2xl w-full max-w-6xl h-[90vh] flex flex-col">
-            {/* Modal Header */}
-            <div className="flex justify-between items-center p-4 border-b border-slate-800">
-              <h3 className="text-xl font-bold text-white">{selectedPDF.title}</h3>
-              <button
-                onClick={closePDF}
-                className="text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition-colors"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            
-            {/* PDF Viewer */}
-            <div className="flex-1 overflow-hidden">
-              <iframe
-                src={`https://docs.google.com/gview?url=${encodeURIComponent(selectedPDF.url)}&embedded=true`}
-                title={selectedPDF.title}
-                className="w-full h-full border-0"
-                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
-              />
-            </div>
-            
-            
-          </div>
-        </div>
-      )}
-
-    
     </div>
   );
 }
